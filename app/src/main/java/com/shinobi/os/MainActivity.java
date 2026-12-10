@@ -17,6 +17,7 @@ import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
 import android.os.StatFs;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -32,14 +33,16 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
 
     private static final int VOICE_REQ = 101;
-    private TextView tvSystemStatus, tvAiStatus;
+    private TextView tvSystemStatus, tvAiStatus, tvBigClock, tvBigDate;
     private View nightOverlay;
     private boolean isNightOn = false;
 
@@ -52,6 +55,7 @@ public class MainActivity extends Activity {
     private boolean isOrbShowing = false;
 
     private List<ApplicationInfo> installedApps = new ArrayList<ApplicationInfo>();
+    private Handler clockHandler = new Handler();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,22 +64,34 @@ public class MainActivity extends Activity {
 
         tvSystemStatus = (TextView) findViewById(R.id.tvSystemStatus);
         tvAiStatus = (TextView) findViewById(R.id.tvAiStatus);
+        tvBigClock = (TextView) findViewById(R.id.tvBigClock);
+        tvBigDate = (TextView) findViewById(R.id.tvBigDate);
         nightOverlay = findViewById(R.id.nightOverlay);
 
-        wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        btAdapter = BluetoothAdapter.getDefaultAdapter();
-        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        startLiveClock();
+
+        try {
+            wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            btAdapter = BluetoothAdapter.getDefaultAdapter();
+            windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        } catch (Exception ignored) {}
 
         scanSystemMap();
 
-        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-            @Override
-            public void onInit(int status) {
-                if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.US);
-            }
-        });
+        try {
+            tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    if (status == TextToSpeech.SUCCESS) {
+                        try { tts.setLanguage(Locale.US); } catch (Exception ignored) {}
+                    }
+                }
+            });
+        } catch (Exception ignored) {}
 
-        registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        try {
+            registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        } catch (Exception ignored) {}
 
         findViewById(R.id.btnEyeAi).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startVoiceAi(); }
@@ -114,10 +130,28 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void startLiveClock() {
+        clockHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Date now = new Date();
+                    tvBigClock.setText(new SimpleDateFormat("HH:mm", Locale.US).format(now));
+                    tvBigDate.setText(new SimpleDateFormat("EEE, d MMM", Locale.US).format(now).toUpperCase());
+                } catch (Exception ignored) {}
+                clockHandler.postDelayed(this, 10000);
+            }
+        });
+    }
+
     private void scanSystemMap() {
-        PackageManager pm = getPackageManager();
-        installedApps = pm.getInstalledApplications(0);
-        tvAiStatus.setText("SYSTEM MAPPED: " + installedApps.size() + " PACKAGES INDEXED");
+        try {
+            PackageManager pm = getPackageManager();
+            installedApps = pm.getInstalledApplications(0);
+            tvAiStatus.setText("SYSTEM MAPPED: " + installedApps.size() + " APPS INDEXED");
+        } catch (Exception e) {
+            tvAiStatus.setText("SHARINGAN READY");
+        }
     }
 
     private void openCustomItachiSettings() {
@@ -167,11 +201,11 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show();
-          }
+    }
 
 private void toggleFloatingSharinganOrb() {
         if (isOrbShowing && floatingOrb != null) {
-            windowManager.removeView(floatingOrb);
+            try { windowManager.removeView(floatingOrb); } catch (Exception ignored) {}
             isOrbShowing = false;
             Toast.makeText(this, "Floating Orb Hidden", Toast.LENGTH_SHORT).show();
             return;
@@ -213,18 +247,20 @@ private void toggleFloatingSharinganOrb() {
                     case MotionEvent.ACTION_UP:
                         int dx = (int) Math.abs(event.getRawX() - initialTouchX);
                         int dy = (int) Math.abs(event.getRawY() - initialTouchY);
-                        if (dx < 10 && dy < 10) {
-                            startVoiceAi();
-                        }
+                        if (dx < 10 && dy < 10) startVoiceAi();
                         return true;
                 }
                 return false;
             }
         });
 
-        windowManager.addView(floatingOrb, params);
-        isOrbShowing = true;
-        Toast.makeText(this, "Floating Sharingan Active! Drag or Tap mid-game.", Toast.LENGTH_SHORT).show();
+        try {
+            windowManager.addView(floatingOrb, params);
+            isOrbShowing = true;
+            Toast.makeText(this, "Floating Sharingan Active! Drag or Tap mid-game.", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Overlay error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void requestSharinganPermission(String actionName, final Runnable onAllow) {
@@ -246,9 +282,11 @@ private void toggleFloatingSharinganOrb() {
                 })
                 .setCancelable(false)
                 .create();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_PHONE);
-        }
+        try {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_PHONE);
+            }
+        } catch (Exception ignored) {}
         dialog.show();
     }
 
@@ -259,7 +297,8 @@ private void toggleFloatingSharinganOrb() {
         try {
             startActivityForResult(intent, VOICE_REQ);
         } catch (Exception e) {
-            tvAiStatus.setText("VOICE ENGINE NOT READY");
+            tvAiStatus.setText("VOICE ENGINE NOT AVAILABLE");
+            Toast.makeText(this, "Voice engine unavailable", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -303,8 +342,7 @@ private void toggleFloatingSharinganOrb() {
                 @Override public void run() { toggleWifi(); }
             });
         } else if (cmd.startsWith("open ")) {
-            final String targetApp = cmd.replace("open ", "").trim();
-            launchAppBySpokenName(targetApp);
+            launchAppBySpokenName(cmd.replace("open ", "").trim());
         } else {
             speak("Command heard: " + cmd);
         }
@@ -328,17 +366,21 @@ private void toggleFloatingSharinganOrb() {
     }
 
     private long getFreeRamMb() {
-        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(mi);
-        return mi.availMem / (1024 * 1024);
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return mi.availMem / (1024 * 1024);
+        } catch (Exception e) { return 0; }
     }
 
     @SuppressWarnings("deprecation")
     private long getFreeStorageMb() {
-        StatFs stat = new StatFs(Environment.getDataDirectory().getPath());
-        long bytesAvailable = (long) stat.getBlockSize() * (long) stat.getAvailableBlocks();
-        return bytesAvailable / (1024 * 1024);
+        try {
+            StatFs stat = new StatFs(Environment.getDataDirectory().getPath());
+            long bytesAvailable = (long) stat.getBlockSize() * (long) stat.getAvailableBlocks();
+            return bytesAvailable / (1024 * 1024);
+        } catch (Exception e) { return 0; }
     }
 
     private void toggleWifi() {
@@ -363,7 +405,9 @@ private void toggleFloatingSharinganOrb() {
     }
 
     private void speak(String text) {
-        if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null);
+        try {
+            if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null);
+        } catch (Exception ignored) {}
     }
 
     private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
@@ -380,9 +424,12 @@ private void toggleFloatingSharinganOrb() {
 
     @Override
     protected void onDestroy() {
-        unregisterReceiver(batteryReceiver);
-        if (isOrbShowing && floatingOrb != null) windowManager.removeView(floatingOrb);
-        if (tts != null) { tts.stop(); tts.shutdown(); }
+        clockHandler.removeCallbacksAndMessages(null);
+        try { unregisterReceiver(batteryReceiver); } catch (Exception ignored) {}
+        if (isOrbShowing && floatingOrb != null) {
+            try { windowManager.removeView(floatingOrb); } catch (Exception ignored) {}
+        }
+        try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) {}
         super.onDestroy();
     }
 }
