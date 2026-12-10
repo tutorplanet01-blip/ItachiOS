@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://android.com"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#090A0F">
@@ -66,22 +66,22 @@
                 android:orientation="vertical"
                 android:paddingLeft="16dp">
 
-                <TextClock
+                <TextView
+                    android:id="@+id/tvBigClock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:format12Hour="HH:mm"
-                    android:format24Hour="HH:mm"
                     android:shadowColor="#FF2A1A"
                     android:shadowRadius="8"
+                    android:text="18:10"
                     android:textColor="#F5F5F7"
                     android:textSize="62sp"
                     android:textStyle="bold" />
 
-                <TextClock
+                <TextView
+                    android:id="@+id/tvBigDate"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:format12Hour="EEE, d MMM"
-                    android:format24Hour="EEE, d MMM"
+                    android:text="UCHIHA TERMINAL"
                     android:textColor="#D0D0D8"
                     android:textSize="16sp" />
 
