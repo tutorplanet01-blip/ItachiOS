@@ -57,18 +57,19 @@ public class MainActivity extends Activity {
     private List<ApplicationInfo> installedApps = new ArrayList<ApplicationInfo>();
     private Handler clockHandler = new Handler();
 
-    @Override
+@Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        try {
+            setContentView(R.layout.activity_main);
 
-        tvSystemStatus = (TextView) findViewById(R.id.tvSystemStatus);
-        tvAiStatus = (TextView) findViewById(R.id.tvAiStatus);
-        tvBigClock = (TextView) findViewById(R.id.tvBigClock);
-        tvBigDate = (TextView) findViewById(R.id.tvBigDate);
-        nightOverlay = findViewById(R.id.nightOverlay);
+            tvSystemStatus = (TextView) findViewById(R.id.tvSystemStatus);
+            tvAiStatus = (TextView) findViewById(R.id.tvAiStatus);
+            tvBigClock = (TextView) findViewById(R.id.tvBigClock);
+            tvBigDate = (TextView) findViewById(R.id.tvBigDate);
+            nightOverlay = findViewById(R.id.nightOverlay);
 
-        startLiveClock();
+            startLiveClock();
 
         try {
             wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
@@ -128,6 +129,14 @@ public class MainActivity extends Activity {
                 nightOverlay.setVisibility(isNightOn ? View.VISIBLE : View.GONE);
             }
         });
+        } catch (Throwable t) {
+            TextView errView = new TextView(this);
+            errView.setBackgroundColor(Color.BLACK);
+            errView.setTextColor(Color.RED);
+            errView.setPadding(24, 24, 24, 24);
+            errView.setText("SHARINGAN DEBUG LOG:\n" + t.toString());
+            setContentView(errView);
+        }
     }
 
     private void startLiveClock() {
