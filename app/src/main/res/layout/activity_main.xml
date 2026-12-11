@@ -70,8 +70,6 @@
                     android:id="@+id/tvBigClock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:shadowColor="#FF2A1A"
-                    android:shadowRadius="8"
                     android:text="18:10"
                     android:textColor="#F5F5F7"
                     android:textSize="62sp"
